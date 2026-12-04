@@ -67,20 +67,50 @@ while optional steps 15A and 15B provide alternative volume/elevation-change wor
 ## Project configuration
 
 `Project.toml` defines the data locations and survey variables used throughout the scripts.
-Key path groups include:
+The first value to update for a new survey is `roots.main_dir`. It points to the project's
+main folder. The main folder contains the data input subfolders and the location where
+the scripts create their output folders and files.
 
-- Echo-sounder input and processed `.sl2` data.
-- Sediment and buffer point/polygon shapefiles.
-- Merged and filtered parquet data.
-- Echo, optimization and sediment-property CSV files.
-- Reservoir outline and region shapefiles.
-- Interpolation rasters and longitudinal-profile outputs.
-- Output shapefiles and Excel workbooks for volume-change calculations.
+### Input folder
 
-Important variables include `target_crs`, `line_buffer_widths`,
-`column_id_buffer_shp`, `column_headers`, `E1_value`, `E2_value`,
-`water_levels`, `submergence`, and the regression slope/intercept values.
-For a new survey, verify both machine paths and column names in the TOML file.
+Place the source data in these folders under `main_dir/Input`:
+
+- `Input/sl2`: the original Lowrance `.sl2` echo-sounder files.
+- `Input/csv`: sediment-property CSV data, normally with a Core Samples or equivalent table.
+- `Input/shp`: sediment sampling locations. This shapefile must have one feature per
+  sample location and an ID that matches the sediment CSV.
+- `Input/outline`: the reservoir outline shapefile.
+- `Input/lengdesnitt`: longitudinal line shapefiles used for profile plots.
+- `Input/regions`: the coarse region polygon shapefile used to divide the reservoir.
+
+Update these input paths in `project.toml` if the filenames or folders differ:
+`echosounder_input`, `shp_of_points`, `interpolation_outline_shp`,
+`longitudinal_lines_directory`, and `regions_shp`.
+
+All output paths are already listed in the `[paths]` section of `project.toml`.
+They normally do not need to be changed individually when `main_dir` is changed.
+
+### Variables to update
+
+- `line_buffer_widths`: one buffer width in metres for each longitudinal line, in the
+  same filename order as the files in `longitudinal_lines_directory`.
+- `target_crs`: projected CRS used for metre-based calculations, for example `EPSG:32634`.
+- `column_id_buffer_shp`: the common ID column shared by the sediment points and buffers.
+- `column_headers`: names of D10, D50, D90, DBD, WBD and DWO in the sediment point
+  shapefile. Change the values if these columns have other names.
+- `start_values_E1E2`, `stop_values_E1E2`, and `number_of_iterations`: the lower limits,
+  upper limits and number of integration-limit combinations tested by step 5.
+- `E1_value` and `E2_value`: the integration limits selected after step 5 produces the
+  best R-squared results.
+- `water_levels`: one reservoir water level for every `.sl2` filename, using the filename
+  without `.sl2`.
+- `submergence`: depth below water level that is added to bed-elevation calculations.
+- `dbd_slope`, `dbd_intercept`, `wbd_slope`, `wbd_intercept`, `d50_slope`,
+  `d50_intercept`, `dwo_slope`, and `dwo_intercept`: the slope and intercept used to
+  convert acoustic values to sediment properties in step 9.
+
+The slopes and intercepts can be updated after step 7. They follow the simple equation
+`y = Ax + B`, where `A` is the slope and `B` is the intercept.
 
 ## Script reference
 
@@ -146,8 +176,26 @@ The optimization retains the integration-limit combination with the highest R-sq
 
 ### `step6_computeE1E2Epeak.py`
 
-Applies the selected E1/E2 integration limits to the echo data and exports the acoustic
-metrics for every point for which the calculation succeeds.
+Run `step5_iterateOverLimits.py` first. It tests the integration-limit range set by
+`start_values_E1E2`, `stop_values_E1E2`, and `number_of_iterations`, and writes the
+results to `best_r_squared_by_XY.csv` in the folder defined by `optimization_folder`.
+
+Open that CSV and find the row that represents the sediment property you want to use.
+For example, look at the `X` and `Y` columns to find the DBD result for `SvE1`, or the
+D50 result for `SvE2`. The `limits` column contains the two integration numbers in the
+form `[X1, X2]`.
+
+- Copy the first number, `X1`, to `E1_value` in `project.toml`.
+- Copy the second number, `X2`, to `E2_value` in `project.toml`.
+
+The numbers to copy are the integration limits in the `limits` column, not the R-squared
+value, the run number or the row number. The user may need to test several integration
+ranges first by changing `start_values_E1E2`, `stop_values_E1E2`, and
+`number_of_iterations`, rerunning step 5, and comparing the results.
+
+After selecting the limits, run this script. It applies `E1_value` and `E2_value` to the
+echo data and exports the acoustic metrics for every point for which the calculation
+succeeded.
 
 **Output:** CSV with longitude, latitude, SvE1, SvE2, SvE1 decay and related values.
 
@@ -182,9 +230,32 @@ the acoustic values:
 - Dry bulk density with organics (DWO) from `SvE1`.
 - D50 from `SvE2`.
 
-The equations use configured slope and intercept values. The script creates a point
-shapefile containing the estimated properties and nearest-neighbour rasters for DBD,
-WBD, DWO and D50. The rasters are clipped to the reservoir outline.
+The equations use the simple form `y = Ax + B`:
+
+- `y` is the sediment property, such as DBD or D50.
+- `x` is the acoustic value, usually `SvE1` or `SvE2`.
+- `A` is the slope.
+- `B` is the intercept.
+
+The required `A` and `B` values must be entered in `project.toml`:
+
+- `dbd_slope` and `dbd_intercept` for dry bulk density.
+- `wbd_slope` and `wbd_intercept` for wet bulk density.
+- `dwo_slope` and `dwo_intercept` for dry bulk density with organics.
+- `d50_slope` and `d50_intercept` for D50.
+
+For example, `dbd_slope = 149.2` means `A = 149.2`, and
+`dbd_intercept = 1736.72` means `B = 1736.72`, giving
+`DBD = 149.2 * SvE1 + 1736.72`.
+
+These values can be found from the regression plots produced by
+`step7_plot linearRegression.py`, or from a regression result containing the same slope
+and intercept. Copy the plot's slope to the matching `_slope` variable and its intercept
+to the matching `_intercept` variable.
+
+The script creates a point shapefile containing the estimated properties and
+nearest-neighbour rasters for DBD, WBD, DWO and D50. The rasters are clipped to the
+reservoir outline.
 
 **Output:** sediment-property point shapefile and clipped GeoTIFF rasters.
 
