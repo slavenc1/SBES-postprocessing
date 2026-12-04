@@ -409,7 +409,7 @@ if __name__ == "__main__":
     #2) remove outlier (remove minus-values, compute mean, remove 3*outlier, compute mean).
     
     process_regions(
-        regions_shp=paths["longitudinal_regions_shp"],
+        regions_shp=paths["regions_shp"],
         outline_shp=paths["interpolation_outline_shp"],
         output_shp=paths["regions_clipped_shp"],
         target_crs=config["variables"]["target_crs"],

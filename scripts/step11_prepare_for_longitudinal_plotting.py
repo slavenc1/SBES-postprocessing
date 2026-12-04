@@ -24,7 +24,7 @@ paths = config["paths"]
 line_buffer_widths = config["variables"]["line_buffer_widths"]
 
 POINTS = paths["interpolation_points_shp"]
-REGIONS = paths["longitudinal_regions_shp"]
+REGIONS = paths["regions_shp"]
 REGION_ATTRIBUTE = "region"
 LINE_DIRECTORY = Path(paths["longitudinal_lines_directory"])
 listeLines = sorted(
