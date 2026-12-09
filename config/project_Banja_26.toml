@@ -1,0 +1,87 @@
+[roots]
+main_dir = "C:/Users/oljb/OneDrive - Multiconsult/oppdrag/Albania 2/Banja entire 2026"
+
+[directories]
+project_directory = "${roots.main_dir}"
+
+[paths]
+# Input file paths. Update the point and reservoir-outline shapefile paths for your project.
+echosounder_input = "${roots.main_dir}/Input/sl2"
+shp_of_points = "${roots.main_dir}/Input/shp/Banja_oct_26_location_with_data.shp"
+interpolation_outline_shp = "${roots.main_dir}/Input/outline/reservoirBanja.shp"
+
+# Output file paths. Does not need to be changed. Note that buffer_shp is an output from "optional_step2_createBuffer.py".
+processedSingleSL2 = "${roots.main_dir}/Processed single sl2-files"
+merged_parquet = "${roots.main_dir}/Merged parquet/Merged.parquet"
+merged_shp = "${roots.main_dir}/SHP/merged.shp"
+echo_csv = "${roots.main_dir}/Excel/echoData_all.csv"
+filtered_parquet = "${roots.main_dir}/Parquet inside buffer/parquetInsideBuffer.parquet"
+filtered_shp = "${roots.main_dir}/Parquet inside buffer/parquetInsideBuffer.shp"
+echo_inside_buffer_csv = "${roots.main_dir}/Excel/echoData_inside_buffer.csv"
+buffer_shp = "${roots.main_dir}/Buffer/buffer.shp"
+optimization_folder = "${roots.main_dir}/Excel/optimization"
+echoData_with_WL = "${roots.main_dir}/Excel/echoData_with_WL.csv"
+
+interpolation_points_shp = "${roots.main_dir}/Map/allePunkterMedSvE1SvE2.shp"
+computed_raster_directory = "${roots.main_dir}/Computed raster"
+longitudinal_lines_directory = "${roots.main_dir}/Input/lengdesnitt"
+regions_shp = "${roots.main_dir}/Input/regions/regions.shp"
+longitudinal_profile_directory = "${roots.main_dir}/SHP"
+longitudinal_line_regions_directory = "${roots.main_dir}/SHP/LineRegions"
+regions_clipped_shp = "${roots.main_dir}/SHP/regionsClipped.shp"
+volume_difference_points_shp = "${roots.main_dir}/SHP/allePunkter_med_dh_26_25.shp"
+regions_volume_change_shp = "${roots.main_dir}/SHP/regionsClipped_w_volume_change.shp"
+regions_volume_change_excel = "${roots.main_dir}/Excel/volume_change.xlsx"
+correlation_density_plot = "${roots.main_dir}/Plots/Correlation_density.png"
+correlation_diameter_plot = "${roots.main_dir}/Plots/Correlation_Diameters.png"
+
+all_echo_data_without_Sv = "${roots.main_dir}/Excel/all_points_w_bed_elev.csv"
+all_echo_data_with_WL_without_Sv = "${roots.main_dir}/Excel/echoData_all_without_Sv_with_WL.csv"
+all_echo_data_with_WL_without_Sv_shp = "${roots.main_dir}/SHP/all_points_w_bed_elev.shp"
+merged_all_points_w_Sv_sediment_properties_bed_elev = "${roots.main_dir}/SHP/merged_all_points_w_Sv_sediment_properties_bed_elev.shp"
+
+[variables]
+# Buffer width in meters for each shapefile in longitudinal_lines_directory, in filename order.
+line_buffer_widths = [15, 15, 15, 15, 15]
+# Project coordinate reference system (CRS).
+target_crs = "EPSG:32634"
+# Shared ID field linking buffer polygons and sampling points; it must exist in both buffer_shp and shp_of_points.
+column_id_buffer_shp = "id"
+# Column names in shp_of_points for sediment properties; update the values to match the shapefile.
+column_headers = { "D10" = "D10", "D50" = "D50", "D90" = "D90", "DBD" = "DBD", "WBD" = "WBD", "DWO" = "DWO" }
+# Initial X1 and X2 values for the optimization.
+start_values_E1E2 = [12, 25]
+# Upper X1 and X2 values for the optimization.
+stop_values_E1E2 = [13, 26]
+# Number of optimization iterations.
+number_of_iterations = 10
+
+# Selected X1 value used to calculate E1.
+E1_value = 12.33
+# Selected X2 value used to calculate E2.
+E2_value = 25.11
+
+# Water level in meters for each SL2 file; each key is the filename without the .sl2 extension.
+water_levels = {"BANJA1" = 168.52, "BANJA21" = 168.52, "BANJA4" = 168.52, "BANJA5" = 168.52, "BANJE7" = 168.52}
+# Submergence value used to calculate bed elevation.
+submergence = 0.55
+
+# Regression coefficients used to estimate sediment properties from Sv values.
+# These are used in "step9_NN_interpolation_to_plot_later" to create raster files with estimated sediment properties"
+
+# Dry bulk density (DBD) intercept (b in y = m*SvE1 + b).
+dbd_intercept = -247.86
+# Dry bulk density (DBD) slope (m in y = m*SvE1 + b).
+dbd_slope = -325.31
+# Wet bulk density (WBD) intercept (b in y = m*SvE1 + b).
+wbd_intercept = -24
+# Wet bulk density (WBD) slope (m in y = m*SvE1 + b).
+wbd_slope = -32
+# D50 intercept (b in y = m*SvE2 + b).
+d50_intercept = 21.39
+# D50 slope (m in y = m*SvE2 + b).
+d50_slope = 2.42
+# Dry bulk density with organics (DWO) intercept (b in y = m*SvE1 + b).
+dwo_intercept = -2400
+# Dry bulk density with organics (DWO) slope (m in y = m*SvE1 + b).
+dwo_slope = -3288
